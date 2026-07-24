@@ -187,6 +187,10 @@
     font-family:'IBM Plex Sans',sans-serif;font-size:.72rem;font-weight:600;
     background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:4px 9px;cursor:pointer;
   }
+  .mini-btn:disabled{opacity:.4;cursor:not-allowed;}
+  .round-selector-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .round-selector-label{font-family:'IBM Plex Mono',monospace;font-size:.86rem;font-weight:600;}
+  .round-selector-hint{font-size:.76rem;color:var(--ink-soft);}
 </style>
 </head>
 <body>
@@ -881,6 +885,7 @@ let HISTORY = [];
 let ROUND_INDEX = 0; // which round (position in each field's queue) runs next
 let LAST_ROUND_FIELDS = {};
 let LAST_ROUND_NUMBER = 0;
+let SELECTED_HISTORY_INDEX = -1; // which HISTORY entry is shown in the Resumo Final cards
 
 // How many rounds are queued: the longest list among all the fields
 // where at least one value was added.
@@ -927,6 +932,8 @@ function calcularApuracao(){
   updateFieldAlerts();
   renderHistory();
   updateRoundIndicator();
+  SELECTED_HISTORY_INDEX = HISTORY.length - 1;
+  updateRoundSelector();
 }
 
 function resetRounds(){
@@ -1201,13 +1208,9 @@ function downloadAllXlsx(){
   XLSX.writeFile(wb, 'apuracao_pis_cofins_todas_rodadas.xlsx');
 }
 
-function refreshReadonlyCells(mountId, state){
-  document.querySelectorAll(`#${mountId} .readonly-cell`).forEach(td=>{
-    const ref = td.dataset.ref;
-    if(ref) td.textContent = money(state[ref]);
-  });
-  const pisCard = document.querySelector(`#${mountId} .final-card.pis`);
-  const cofinsCard = document.querySelector(`#${mountId} .final-card.cofins`);
+function updateFinalCardsFromState(state){
+  const pisCard = document.querySelector('#int-mount .final-card.pis');
+  const cofinsCard = document.querySelector('#int-mount .final-card.cofins');
   if(pisCard){
     const rows = pisCard.querySelectorAll('.final-row span:last-child');
     const refs = ['C56','C57','C58','C59','C60','C61','C62','C63','C64'];
@@ -1218,6 +1221,60 @@ function refreshReadonlyCells(mountId, state){
     const refs = ['C68','C69','C70','C71','C72','C73','C74','C75','C76'];
     rows.forEach((el,i)=>{ if(refs[i]) el.textContent = money(state[refs[i]]); });
   }
+}
+
+function refreshReadonlyCells(mountId, state){
+  document.querySelectorAll(`#${mountId} .readonly-cell`).forEach(td=>{
+    const ref = td.dataset.ref;
+    if(ref) td.textContent = money(state[ref]);
+  });
+  updateFinalCardsFromState(state);
+}
+
+// Lets you flip through every already-calculated round (one per value in
+// the lists) and see its FULL Resumo Final in the cards above, instead of
+// only the two totals shown in the Histórico table below.
+function renderRoundSelector(mountId){
+  const wrap = document.createElement('div');
+  wrap.className = 'panel';
+  wrap.id = 'round-selector-mount';
+  document.getElementById(mountId).appendChild(wrap);
+  updateRoundSelector();
+}
+
+function updateRoundSelector(){
+  const wrap = document.getElementById('round-selector-mount');
+  if(!wrap) return;
+  const total = HISTORY.length;
+  if(!total){
+    wrap.innerHTML = `<h3>Conferir resumo por rodada</h3><p class="history-empty">Calcule ao menos uma rodada para poder conferir aqui o resumo final de cada valor da lista, um por um.</p>`;
+    return;
+  }
+  if(SELECTED_HISTORY_INDEX < 0 || SELECTED_HISTORY_INDEX >= total) SELECTED_HISTORY_INDEX = total - 1;
+  const h = HISTORY[SELECTED_HISTORY_INDEX];
+  wrap.innerHTML = `
+    <h3>Conferir resumo por rodada</h3>
+    <div class="round-selector-row">
+      <button type="button" class="mini-btn" id="round-prev" ${SELECTED_HISTORY_INDEX<=0?'disabled':''}>‹ Anterior</button>
+      <span class="round-selector-label">Rodada ${h.round} de ${total}</span>
+      <button type="button" class="mini-btn" id="round-next" ${SELECTED_HISTORY_INDEX>=total-1?'disabled':''}>Próxima ›</button>
+      <span class="round-selector-hint">${h.ts.toLocaleString('pt-BR')} — o resumo final acima mostra esta rodada</span>
+    </div>
+  `;
+  wrap.querySelector('#round-prev').addEventListener('click', ()=>{
+    if(SELECTED_HISTORY_INDEX > 0){
+      SELECTED_HISTORY_INDEX--;
+      updateFinalCardsFromState(HISTORY[SELECTED_HISTORY_INDEX].state);
+      updateRoundSelector();
+    }
+  });
+  wrap.querySelector('#round-next').addEventListener('click', ()=>{
+    if(SELECTED_HISTORY_INDEX < total-1){
+      SELECTED_HISTORY_INDEX++;
+      updateFinalCardsFromState(HISTORY[SELECTED_HISTORY_INDEX].state);
+      updateRoundSelector();
+    }
+  });
 }
 
 /* ============================================================
@@ -1233,6 +1290,7 @@ function renderCalculator(){
   renderRetencoesTable('int-mount', INT_STATE, true);
   renderResumoAjustes('int-mount', INT_STATE, true);
   renderCalcButton('int-mount');
+  renderRoundSelector('int-mount');
   renderFinalCards('int-mount', INT_STATE);
 }
 
@@ -1273,6 +1331,7 @@ function loadSessionFromFile(file){
     HISTORY = (payload.history || []).map(h=>({ ts: new Date(h.ts), round: h.round, fields: h.fields, state: h.state }));
     LAST_ROUND_NUMBER = HISTORY.length ? HISTORY[HISTORY.length-1].round : 0;
     LAST_ROUND_FIELDS = HISTORY.length ? HISTORY[HISTORY.length-1].fields : {};
+    SELECTED_HISTORY_INDEX = HISTORY.length - 1;
     renderCalculator();
     renderHistory();
     alert('Sessão carregada.');
