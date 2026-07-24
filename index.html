@@ -149,9 +149,11 @@
   .session-hint{font-size:.76rem;color:var(--ink-soft);flex:1;min-width:220px;}
 
   .rate-grid{
-    display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;
+    align-items:end;
   }
-  .rate-item label{display:block;font-size:.7rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px;}
+  .rate-item{display:flex;flex-direction:column;justify-content:flex-end;height:100%;}
+  .rate-item label{display:block;font-size:.7rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px;line-height:1.3;}
   .rate-item input{width:100%;}
   .rate-item.readonly input{background:var(--paper);border-color:var(--line);color:var(--ink-soft);}
 
