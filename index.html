@@ -316,7 +316,7 @@ CREDITO_ROWS.forEach(r=>{ if(!r.total) ROW_BY_BREF['B'+r.row] = r; });
 function blankState(){
   const s = {};
   const zero = (keys)=>keys.forEach(k=>s[k]=0);
-  zero(['G8','H8','I8','G9','H9','I9','G10','G11','G34param']);
+  zero(['G8','H8','I8','G9','H9','I9','G10','G11','H10','H11','G34param']);
   DEBITO_ROWS.forEach(r=>{ if(!r.total){ s['B'+r.row]=0; } });
   IMPORT_ROWS.forEach(r=>{ s['H'+r.row]=0; });
   CREDITO_ROWS.forEach(r=>{ if(!r.total){ s['B'+r.row]=0; } });
@@ -348,7 +348,7 @@ function getFieldRates(ref, state){
     return { pis: state.I8, cofins: state.I9 };
   }
   if(ref === 'G57' || ref === 'G58'){
-    return { pis: 0.0065, cofins: 0.03 };
+    return { pis: state.H10, cofins: state.H11 };
   }
   return null;
 }
@@ -409,8 +409,8 @@ function computeAll(s){
   });
 
   // Retenções
-  s.H57 = (s.G57||0)*0.0065; s.I57 = (s.G57||0)*0.03;
-  s.H58 = (s.G58||0)*0.0065; s.I58 = (s.G58||0)*0.03;
+  s.H57 = (s.G57||0)*(s.H10||0); s.I57 = (s.G57||0)*(s.H11||0);
+  s.H58 = (s.G58||0)*(s.H10||0); s.I58 = (s.G58||0)*(s.H11||0);
   s.G59 = (s.G57||0)+(s.G58||0);
   s.H59 = s.H57+s.H58;
   s.I59 = s.I57+s.I58;
@@ -474,6 +474,7 @@ Object.assign(INT_STATE, {
   G8:0.0165, H8:0.0065, I8:0.021,
   G9:0.076,  H9:0.04,   I9:0.0965,
   G10:0.0065, G11:0.03,
+  H10:0.0065, H11:0.03,
   B56:0.0165, B57:0.0165, B58:0.0065, B59:0.021,
   B68:0.076,  B69:0.076,  B70:0.03,   B71:0.0965,
 });
@@ -487,6 +488,7 @@ function renderRateTable(mountId, state, editable, onChange){
     ['G8','PIS · básica'], ['H8','PIS · diferenciada'], ['I8','PIS · dif. importação'],
     ['G9','COFINS · básica'], ['H9','COFINS · diferenciada'], ['I9','COFINS · dif. importação'],
     ['G10','PIS · dif. (venda SP/locação)'], ['G11','COFINS · dif. (venda SP/locação)'],
+    ['H10','PIS · retenção s/ notas emitidas'], ['H11','COFINS · retenção s/ notas emitidas'],
   ];
   const div = document.createElement('div');
   div.className = 'panel';
